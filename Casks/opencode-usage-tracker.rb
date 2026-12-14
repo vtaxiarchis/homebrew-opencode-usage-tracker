@@ -9,7 +9,7 @@ cask "opencode-usage-tracker" do
 
   app "OpenCodeUsage.app"
 
-  depends_on macos: ">= :ventura"
+  depends_on macos: :ventura
 
   # Ad-hoc signed: Gatekeeper prompts once the first time it's opened.
   zap trash: [
