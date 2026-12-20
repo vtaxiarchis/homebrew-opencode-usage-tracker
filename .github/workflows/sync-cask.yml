@@ -1,0 +1,59 @@
+name: Sync cask from latest release
+
+on:
+  schedule:
+    # Daily at 07:17 UTC.
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-cask
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    name: Update cask version and sha256
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Sync from latest OpenCodeUsage release
+        shell: bash
+        run: |
+          set -euo pipefail
+          api="https://api.github.com/repos/vtaxiarchis/opencode-usage-tracker/releases/latest"
+          json="$(curl -fsSL -H 'Accept: application/vnd.github+json' -H 'User-Agent: homebrew-opencode-usage-tracker-sync' "$api")"
+          version="$(printf '%s' "$json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"].lstrip("vV"))')"
+          url="$(printf '%s' "$json" | python3 -c 'import json,sys; rel=json.load(sys.stdin); print(next(a["browser_download_url"] for a in rel["assets"] if a["name"] == "OpenCodeUsage-macOS-universal.zip"))')"
+          curl -fsSL -H 'User-Agent: homebrew-opencode-usage-tracker-sync' -o /tmp/OpenCodeUsage-macOS-universal.zip "$url"
+          sha="$(sha256sum /tmp/OpenCodeUsage-macOS-universal.zip | awk '{print $1}')"
+
+          python3 - "$version" "$sha" <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          version, sha = sys.argv[1], sys.argv[2]
+          path = pathlib.Path("Casks/opencode-usage-tracker.rb")
+          text = path.read_text()
+          updated = re.sub(r'^  version "[^"]+"', f'  version "{version}"', text, count=1, flags=re.M)
+          updated = re.sub(r'^  sha256 "[0-9a-f]+"', f'  sha256 "{sha}"', updated, count=1, flags=re.M)
+          if updated != text:
+              path.write_text(updated)
+          PY
+
+          if git diff --quiet -- Casks/opencode-usage-tracker.rb; then
+              echo "Cask already at $version ($sha)"
+              exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/opencode-usage-tracker.rb
+          git commit -m "Update opencode-usage-tracker to $version"
+          git push
+          echo "Updated cask to $version ($sha)"

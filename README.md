@@ -17,6 +17,16 @@ cd opencode-usage-tracker
 ./scripts/install-plugin.sh
 ```
 
+## Automatic cask updates
+
+`.github/workflows/sync-cask.yml` runs daily at 07:17 UTC (and on manual dispatch). It reads the latest release from `vtaxiarchis/opencode-usage-tracker`, downloads `OpenCodeUsage-macOS-universal.zip`, computes its sha256, and commits the new `version`/`sha256` to `Casks/opencode-usage-tracker.rb` using this repository's own `GITHUB_TOKEN`. No cross-repository secret or PAT is needed.
+
+To sync immediately:
+
+```bash
+gh workflow run sync-cask.yml -R vtaxiarchis/homebrew-opencode-usage-tracker
+```
+
 ## Notes
 
 - The app is **ad-hoc signed**, so macOS Gatekeeper prompts the first time you open it: right-click → **Open**.
