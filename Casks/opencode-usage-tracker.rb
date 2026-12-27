@@ -1,6 +1,6 @@
 cask "opencode-usage-tracker" do
-  version "1.3.0"
-  sha256 "0a2974cb6e3ae65102669c3a656208900e088a31a015d5e4eced08c92aa13b03"
+  version "1.4.0"
+  sha256 "d18fa4730cb558d93a2ab5b7d979cd7d687107f92e165ec4cb9ce1edd0b325a4"
 
   url "https://github.com/vtaxiarchis/opencode-usage-tracker/releases/download/v#{version}/OpenCodeUsage-macOS-universal.zip"
   name "OpenCode Usage"
